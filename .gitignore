@@ -1,0 +1,22 @@
+# Dependencies & venvs
+backend/.venv/
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+
+# Local uploads, temp videos & job outputs
+backend/data/uploads/*
+backend/data/jobs/*
+!backend/data/uploads/.gitkeep
+!backend/data/jobs/.gitkeep
+sample_*.mp4
+*.f[0-9]*.mp4
+*.f[0-9]*.m4a
+
+# Secrets
+.env
+*.local
+
+# Attached hiring brief PDF (external input, not source code)
+AI_Engineer_Hiring_Assignment.pdf

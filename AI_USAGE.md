@@ -1,0 +1,21 @@
+# AI Usage Account
+
+## What I Delegated to AI
+- Extracted and mapped the 35-page reference document (`Document_for_skill.pdf`, combined PDF pages 4–38 → reference pages 1–35) into structured YAML rules (`skills/squat_rules.yaml`) and operating principles (`skills/squat_analysis_skill.md`).
+- Scaffolded the FastAPI backend (`pose_tracker.py`, `barbell_tracker.py`, `biomechanics.py`, `skill_evaluator.py`, `coaching_agent.py`, `main.py`) and React + Vite frontend (`VideoOverlayPlayer.jsx`, `FindingsPanel.jsx`, `SkillDrawer.jsx`).
+- Generated initial docs (`README.md`, `BUILD_NOTE.md`, `INTERVIEW_PREP.md`).
+
+## What I Verified & Owned Personally
+- **Reference citations & rule separation:** Checked that every rule in `skills/squat_rules.yaml` maps to the true `reference_page = combined_pdf_page - 3` and that qualitative PDF descriptions (e.g., *"about 45 degrees"*, *"below parallel"*) are never misrepresented as strict PDF numeric thresholds.
+- **Side-view geometry limits:** Verified that front/rear-view rules (stance width, toe-out ~30°, knees-out tracking, grip symmetry) explicitly return `cannot_assess` instead of guessing from a side view.
+- **Barbell vs. shoulder integrity:** Verified `barbell_tracker.py` uses actual image-based circular plate detection + optical flow and never substitutes shoulder landmarks as the barbell path.
+- **End-to-end video runs (verified visually):**
+  - **Common sample (`https://youtube.com/shorts/TRvg083BrXY`, `1080×1920`, `30 fps`, `7.87s`, `236 frames`):** Verified frame-by-frame at `f62` (Rep 1 bottom), `f144` (mid-rep), and `f178` (Rep 2 bottom) — saved in `evidence/`. Lower-body landmarks (`hip`, `knee`, `ankle`, `heel`, `toe`) lock accurately; two-stage bumper-plate tracking achieved `100%` coverage/measured across all 236 frames (`536px` ROM on both Rep 1 and Rep 2; `86px` / `85px` drift). Rep 1 depth (`-0.6°`, borderline) flagged `low conf.`; Rep 2 depth (`-2.8°`) flagged above parallel.
+  - **Unsuitable non-squat clip (railway station `.mp4`) & `.jpg` upload:** `.jpg` rejected cleanly with format error; railway clip returned `Video Quality: Poor`, `0 reps`, `14 Cannot assess`, and zero hallucinated verdicts.
+
+## Notable Mistakes Caught & Fixed During Development
+1. **MediaPipe hallucinated `nose`/`ear`/`shoulder` at `96%–99.8%` visibility through a solid black 45 lb bumper plate (caught visually on `TRvg083BrXY`!):** Initial run falsely returned `eye_gaze_neck: meets_standard (-55.4°)` even though the lifter's face was completely hidden behind the plate. Fixed by adding `apply_plate_occlusion_check()` in `backend/app/barbell_tracker.py` to mask `nose`/`ear` inside the tracked bumper-plate circle as `missing` (`eye_gaze_neck → cannot_assess`) and downgrade `shoulder`/`elbow` behind the plate to `estimated` (`low conf.`).
+2. **Barbell tracker drifted on flat black rubber & latched onto collar offset (caught visually on `TRvg083BrXY`!):** Initial `HoughCircles` + optical flow latched slightly off-center onto the spring collar and produced mismatched ROM (`490px` vs `374px`). Upgraded to two-stage outer bumper-plate detection (`r = 8%–21%` of min frame dim, `plate_radius_norm = 0.1537`) + per-frame anchored outer-plate circle lock (`r ± 14%`). Result: pixel-consistent **`536px` vs `536px` ROM** (`86px` vs `85px` drift) across both reps!
+3. **HTTP 500 crash on every video upload (caught by live `uvicorn` HTTP test):** In `backend/app/main.py`, `analyze_video()` called `_set_job(job_id, job_id=job_id, status="queued", ...)`, raising `TypeError: got multiple values for argument 'job_id'`. An in-process test skipped the HTTP route layer and missed it; a live `uvicorn` + `httpx` upload test caught and fixed it immediately.
+4. **Quality rating `"fair"` with empty warnings, lenient shake threshold, & non-person side-view score:** Added explicit warning when core landmarks `<80%`, tightened `max_camera_motion_px_per_frame_ratio` (`0.035 → 0.018`), fixed `+7.2°` head-tilt phrasing, changed `phase` on 0-rep clips to `unknown`, displayed `N/A (no person)` when `pose_good_frame_ratio < 30%`, and rendered `low_confidence` bar markers as dashed amber.
+5. **Portrait aspect-ratio angle distortion:** All distances and `atan2` angles compute in pixel space `(x * width, y * height)` so vertical **9:16 YouTube Shorts** don't distort angles.
