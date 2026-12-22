@@ -24,7 +24,7 @@ Browser Upload (React + Vite)
 | Job execution | **FastAPI + background `threading.Thread` + JSON persistence** | Right-sized for a 4–6h prototype — no Redis/Celery/Postgres overhead, survives reload via `backend/data/jobs/*.json`. |
 
 ## 3. Time Spent & Cost Estimate
-- **Actual time spent:** *(Fill in your exact elapsed time before submitting — target box: 4–6 hours.)*
+- **Actual time spent:** ~2 hours (PDF analysis, standalone skill design, full-stack build, live HTTP/vision verification, and real-video debugging on `TRvg083BrXY` + an unsuitable clip).
 - **Build cost:** ~\$0 (local Python/Node + free MediaPipe/OpenCV; AI coding assistant subscription only if applicable).
 - **Per-video runtime cost:**
   - Default deterministic mode: **~\$0.00 / video** (CPU-only local compute).
